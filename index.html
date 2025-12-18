@@ -1,0 +1,1547 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Search (GitHub Pages / Static)</title>
+  <style>
+    :root{
+      --nav-bg:#7b7b7b;
+      --nav-fg:#ffffff;
+      --panel-border:#2f2f2f;
+      --muted:#6b7280;
+      --card-bg:#ffffff;
+      --card-border:#e5e7eb;
+      --shadow:0 1px 2px rgba(0,0,0,.06);
+      --tissues-bg:#fff3bf;
+      --gwas-bg:#e4efd9;
+      --btn:#2563eb;
+      --btn-fg:#fff;
+      --btn-muted:#f3f4f6;
+      --btn-muted-fg:#111827;
+    }
+    *{ box-sizing:border-box; }
+    body{
+      margin:0;
+      font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, "Apple Color Emoji","Segoe UI Emoji";
+      color:#111827;
+      background:#f6f7f9;
+    }
+    a{ color:inherit; text-decoration:none; }
+    .topnav{
+      background:var(--nav-bg);
+      color:var(--nav-fg);
+      position:sticky;
+      top:0;
+      z-index:50;
+      border-bottom:1px solid rgba(0,0,0,.25);
+    }
+    .nav-inner{
+      max-width:980px;
+      margin:0 auto;
+      padding:8px 12px;
+      display:flex;
+      gap:6px;
+      align-items:center;
+      flex-wrap:wrap;
+    }
+    .nav-item{
+      display:inline-flex;
+      align-items:center;
+      gap:6px;
+      padding:6px 10px;
+      border-radius:8px;
+      font-size:14px;
+      line-height:1;
+      cursor:pointer;
+      user-select:none;
+    }
+    .nav-item:hover{ background:rgba(255,255,255,.12); }
+    .nav-item.active{ background:rgba(255,255,255,.22); }
+    .nav-item svg{ width:16px; height:16px; fill:currentColor; opacity:.95; }
+
+    .container{
+      max-width:980px;
+      margin:0 auto;
+      padding:16px 12px 40px;
+    }
+
+    .search-row{
+      display:flex;
+      gap:8px;
+      align-items:center;
+    }
+    select, input[type="text"]{
+      height:34px;
+      border:1px solid #cbd5e1;
+      border-radius:6px;
+      padding:0 10px;
+      font-size:14px;
+      background:#fff;
+      outline:none;
+    }
+    select{ min-width:140px; }
+    input[type="text"]{ flex:1; min-width:200px; }
+    .btn{
+      height:34px;
+      padding:0 12px;
+      border-radius:6px;
+      border:1px solid transparent;
+      background:var(--btn);
+      color:var(--btn-fg);
+      font-weight:600;
+      cursor:pointer;
+      display:inline-flex;
+      align-items:center;
+      justify-content:center;
+      gap:6px;
+      box-shadow:var(--shadow);
+    }
+    .btn:hover{ filter:brightness(.97); }
+    .btn:active{ transform:translateY(1px); }
+    .btn.small{
+      height:26px;
+      padding:0 10px;
+      font-size:12px;
+      border-radius:6px;
+      box-shadow:none;
+    }
+    .btn.muted{
+      background:var(--btn-muted);
+      color:var(--btn-muted-fg);
+      border-color:#e5e7eb;
+      font-weight:600;
+    }
+
+    .adv-toggle{
+      margin-top:10px;
+      display:inline-flex;
+      align-items:center;
+      gap:8px;
+      padding:6px 10px;
+      border-radius:8px;
+      border:1px solid #d1d5db;
+      background:#fff;
+      cursor:pointer;
+      user-select:none;
+      font-size:14px;
+      box-shadow:var(--shadow);
+    }
+    .adv-toggle:hover{ background:#fbfbfc; }
+    .caret{
+      width:14px;height:14px;
+      transition:transform .18s ease;
+    }
+    .adv-toggle.expanded .caret{ transform:rotate(180deg); }
+
+    .advanced-panel{
+      margin-top:8px;
+      border:1px solid var(--panel-border);
+      background:#fff;
+      overflow:visible; /* no scroll bar inside panel */
+    }
+    .hidden{ display:none; }
+
+    /* Main advanced grid (header + body, aligned divider) */
+    .adv-grid{
+      display:grid;
+      grid-template-columns: 1fr 1fr;
+    }
+    .adv-head{
+      padding:6px 8px;
+      font-size:13px;
+      font-weight:700;
+      border-bottom:1px solid var(--panel-border);
+      background:#fff;
+    }
+    .adv-head-left{ border-right:1px solid var(--panel-border); }
+    .adv-body{
+      padding:0;
+      min-width:0;
+    }
+    .tissues{
+      background:var(--tissues-bg);
+      border-right:1px solid var(--panel-border); /* aligns with header divider */
+    }
+    .gwas{
+      background:var(--gwas-bg);
+    }
+
+    /* Left region split (TCGA / GTEx) */
+    .tissues-grid{
+      display:grid;
+      grid-template-columns: 1fr 1fr;
+    }
+    .tissue-col{
+      padding:8px 8px 10px;
+      min-width:0;
+    }
+    .tissue-col + .tissue-col{
+      border-left:1px solid rgba(0,0,0,.25);
+    }
+
+    /* Right region: GWAS 2 columns with NO divider line between them */
+    .gwas-grid{
+      display:grid;
+      grid-template-columns: 1fr 1fr;
+    }
+    .gwas-header{
+      grid-column:1 / -1;
+      padding:8px 8px 6px;
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      font-weight:700;
+      font-size:13px;
+    }
+    .gwas-col{
+      padding:0 8px 10px;
+      min-width:0;
+    }
+
+    .section-title{
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap:10px;
+      font-weight:700;
+      font-size:13px;
+      margin-bottom:6px;
+    }
+    .allbox{
+      display:inline-flex;
+      align-items:center;
+      gap:6px;
+      font-weight:600;
+      font-size:12px;
+      white-space:nowrap;
+    }
+
+    .checklist{
+      list-style:none;
+      margin:0;
+      padding:0;
+      display:flex;
+      flex-direction:column;
+      gap:4px;
+    }
+    .checklist li{
+      display:flex;
+      align-items:center;
+      gap:6px;
+      font-size:12px;
+      line-height:1.2;
+      word-break:break-word;
+    }
+    .checklist input[type="checkbox"]{
+      width:14px;height:14px;
+      margin:0;
+      accent-color:#111827;
+    }
+
+    .card{
+      margin-top:12px;
+      background:var(--card-bg);
+      border:1px solid var(--card-border);
+      border-radius:12px;
+      box-shadow:var(--shadow);
+      overflow:hidden;
+    }
+    .card-header{
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      padding:10px 12px;
+      border-bottom:1px solid #eef2f7;
+      background:#fff;
+    }
+    .card-title{
+      font-weight:800;
+      font-size:14px;
+    }
+    .card-actions{
+      display:flex;
+      gap:8px;
+      align-items:center;
+    }
+    .status{
+      font-size:12px;
+      color:var(--muted);
+      white-space:nowrap;
+    }
+    .card-body{
+      padding:12px;
+      background:#fff;
+    }
+
+    pre{
+      margin:0;
+      padding:10px;
+      border-radius:10px;
+      border:1px solid #e5e7eb;
+      background:#0b1020;
+      color:#e5e7eb;
+      overflow:auto;
+      font-size:12px;
+      line-height:1.35;
+    }
+
+    .hint{
+      font-size:12px;
+      color:var(--muted);
+      margin:0 0 8px;
+    }
+
+    .candidates{
+      display:flex;
+      flex-wrap:wrap;
+      gap:8px;
+      margin:6px 0 10px;
+    }
+    .candidate-btn{
+      border:1px solid #d1d5db;
+      background:#fff;
+      border-radius:10px;
+      padding:8px 10px;
+      font-size:12px;
+      cursor:pointer;
+      box-shadow:var(--shadow);
+      text-align:left;
+      min-width:240px;
+    }
+    .candidate-btn:hover{ background:#fbfbfc; }
+    .candidate-btn .k{
+      font-weight:800;
+      margin-right:6px;
+    }
+    .candidate-btn .mono{ font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace; }
+
+    .table-meta{
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap:10px;
+      margin:6px 0 8px;
+      font-size:12px;
+      color:#374151;
+    }
+    .table-wrap{
+      border:1px solid #e5e7eb;
+      border-radius:10px;
+      overflow:auto;
+      max-height:540px;
+      background:#fff;
+    }
+    table{
+      width:100%;
+      border-collapse:collapse;
+      font-size:12px;
+    }
+    th, td{
+      padding:6px 8px;
+      border-bottom:1px solid #eef2f7;
+      vertical-align:top;
+      white-space:nowrap;
+    }
+    th{
+      position:sticky;
+      top:0;
+      background:#f9fafb;
+      z-index:2;
+      text-align:left;
+      font-weight:800;
+      border-bottom:1px solid #e5e7eb;
+    }
+
+    .error{
+      border:1px solid #fecaca;
+      background:#fff1f2;
+      color:#9f1239;
+      padding:10px;
+      border-radius:10px;
+      font-size:12px;
+      white-space:pre-wrap;
+      margin-top:8px;
+    }
+
+    @media (max-width: 760px){
+      .search-row{ flex-direction:column; align-items:stretch; }
+      select, input[type="text"], .btn{ width:100%; }
+      .adv-grid{ grid-template-columns:1fr; }
+      .adv-head-left{ border-right:none; }
+      .tissues{ border-right:none; border-bottom:1px solid var(--panel-border); }
+      .tissues-grid{ grid-template-columns:1fr; }
+      .tissue-col + .tissue-col{ border-left:none; border-top:1px solid rgba(0,0,0,.25); }
+      .gwas-grid{ grid-template-columns:1fr; }
+      .gwas-col{ padding-top:0; }
+      .candidate-btn{ min-width: 0; width:100%; }
+    }
+
+    /* Output collapse */
+    #payloadToggle{
+      gap:6px;
+    }
+    #payloadToggle .payload-caret{
+      width:14px;
+      height:14px;
+      transition: transform .18s ease;
+    }
+    #payloadCard.collapsed #payloadBody{
+      display:none;
+    }
+    #payloadCard.collapsed #payloadToggle .payload-caret{
+      transform: rotate(-90deg);
+    }
+  </style>
+</head>
+<body>
+  <nav class="topnav" aria-label="Primary">
+    <div class="nav-inner">
+      <a class="nav-item" href="#" data-page="home" title="Home">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 3 10v11h6v-7h6v7h6V10l-9-7z"/></svg>
+        <span>Home</span>
+      </a>
+      <a class="nav-item active" href="#" data-page="search" title="Search">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 2a8 8 0 1 1 4.9 14.3l4.4 4.4-1.4 1.4-4.4-4.4A8 8 0 0 1 10 2zm0 2a6 6 0 1 0 0 12 6 6 0 0 0 0-12z"/></svg>
+        <span>Search</span>
+      </a>
+      <a class="nav-item" href="#" data-page="browse" title="Browse">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16v2H4V6zm0 5h16v2H4v-2zm0 5h16v2H4v-2z"/></svg>
+        <span>Browse</span>
+      </a>
+      <a class="nav-item" href="#" data-page="download" title="Download">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v10l4-4 1.4 1.4L12 16.8 6.6 10.4 8 9l4 4V3h2zM4 19h16v2H4v-2z"/></svg>
+        <span>Download</span>
+      </a>
+      <a class="nav-item" href="#" data-page="resource" title="Resource">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 2h9a3 3 0 0 1 3 3v17H6a3 3 0 0 1-3-3V5a3 3 0 0 1 3-3zm0 2a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h10V5a1 1 0 0 0-1-1H6z"/></svg>
+        <span>Resource</span>
+      </a>
+      <a class="nav-item" href="#" data-page="help" title="Help">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 1 0 .001 20.001A10 10 0 0 0 12 2zm0 17a1.25 1.25 0 1 1 0-2.5A1.25 1.25 0 0 1 12 19zm1.2-5.7c-.9.6-1.2 1-1.2 1.7v.5h-2V15c0-1.6.9-2.5 2-3.2.9-.6 1.5-1 1.5-1.8 0-.9-.7-1.5-1.8-1.5-1 0-1.7.5-2 1.4l-1.9-.8C8.3 7 9.8 6 11.9 6c2.3 0 3.8 1.3 3.8 3.2 0 1.9-1.2 2.8-2.5 3.8z"/></svg>
+        <span>Help</span>
+      </a>
+      <a class="nav-item" href="#" data-page="contact" title="Contact">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zm0 2v.3l8 5.1 8-5.1V6H4zm16 12V8.7l-7.5 4.8a1 1 0 0 1-1.1 0L4 8.7V18h16z"/></svg>
+        <span>Contact</span>
+      </a>
+    </div>
+  </nav>
+
+  <main class="container" id="searchPage">
+    <!-- Search row -->
+    <div class="search-row" role="search">
+      <select id="modeSelect" aria-label="Search mode">
+        <option value="symbol">Symbol</option>
+        <option value="ensembl">Ensembl ID</option>
+      </select>
+      <input id="queryInput" type="text" placeholder="search" autocomplete="off" />
+      <button class="btn" id="submitBtn" type="button">submit</button>
+    </div>
+
+    <!-- Advanced toggle -->
+    <button class="adv-toggle" id="advToggle" type="button" aria-expanded="false">
+      <span>Advanced search</span>
+      <svg class="caret" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10l5 5 5-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </button>
+
+    <!-- Advanced panel -->
+    <section class="advanced-panel hidden" id="advPanel" aria-label="Advanced search panel">
+      <div class="adv-grid">
+        <div class="adv-head adv-head-left">Selection of one or more tissues:</div>
+        <div class="adv-head">Selection of one or more GWAS datasets:</div>
+
+        <!-- Left region -->
+        <div class="adv-body tissues">
+          <div class="tissues-grid">
+            <div class="tissue-col" id="tcgaCol"></div>
+            <div class="tissue-col" id="gtexCol"></div>
+          </div>
+        </div>
+
+        <!-- Right region -->
+        <div class="adv-body gwas">
+          <div class="gwas-grid" id="gwasGrid"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Output panel -->
+    <section class="card" aria-label="Output" id="payloadCard">
+      <div class="card-header">
+        <div class="card-title">Request payload (demo)</div>
+        <div class="card-actions">
+          <button class="btn small muted" id="copyBtn" type="button">Copy</button>
+          <button class="btn small muted" id="clearBtn" type="button">Clear</button>
+
+          <button class="btn small muted" id="payloadToggle" type="button"
+                  aria-expanded="true" aria-controls="payloadBody" title="Collapse/Expand">
+            <span class="toggle-text">Collapse</span>
+            <svg class="payload-caret" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M7 10l5 5 5-5" fill="none" stroke="currentColor" stroke-width="2"
+                    stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <div class="card-body" id="payloadBody">
+        <pre id="payloadPre">{}</pre>
+      </div>
+    </section>
+
+    <!-- Results panel -->
+    <section class="card" aria-label="Results">
+      <div class="card-header">
+        <div class="card-title">Results</div>
+        <div class="status" id="resultsStatus">Loading data…</div>
+      </div>
+      <div class="card-body">
+        <p class="hint" id="resultsHint">Search supports a single gene by eLncRNA or eGene (Symbol / Ensembl ID). If multiple hits exist, pick one candidate below.</p>
+        <div id="resultsError" class="error hidden"></div>
+        <div id="candidateList" class="candidates"></div>
+        <div id="tableMeta" class="table-meta hidden"></div>
+        <div id="tableWrap" class="table-wrap hidden"></div>
+        <div id="tableNotes" class="hint hidden"></div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    // ===== GitHub Pages URL construction (robust for user site + project site) =====
+    const SITE_BASE_URL = new URL(".", window.location.href);
+    const DATA_BASE_URL = new URL("data/", SITE_BASE_URL);
+
+    // ===== Sample option lists (hardcoded in JS) =====
+    const TCGA_TUMOR = ["BRCA","CESC","COAD","ESCA","HNSC","KIRC","KIRP","LIHC","LUAD","LUSC","OV","PRAD","READ","SARC","STAD","THCA","UCEC"];
+
+    // Long GTEx list (realistic labels; panel expands, no internal scrollbar)
+    const GTEX_NORMAL = [
+      "whole_blood","muscle_skeletal","skin_sun_exposed_lower_leg","skin_not_sun_exposed_suprapubic",
+      "adipose_subcutaneous","adipose_visceral_omentum",
+      "artery_aorta","artery_coronary","artery_tibial",
+      "brain_cerebellum","brain_cortex","brain_nucleus_accumbens_basal_ganglia","brain_putamen_basal_ganglia",
+      "breast_mammary_tissue",
+      "cells_cultured_fibroblasts","cells_ebv_transformed_lymphocytes",
+      "colon_sigmoid","colon_transverse",
+      "esophagus_gastroesophageal_junction","esophagus_mucosa","esophagus_muscularis",
+      "heart_atrial_appendage","heart_left_ventricle",
+      "kidney_cortex","liver","lung",
+      "nerve_tibial","ovary","pancreas","pituitary","prostate",
+      "small_intestine_terminal_ileum","spleen","stomach","testis","thyroid","uterus","vagina"
+    ];
+
+    const GWAS_LEFT = [
+      "Basal cell carcinoma (CGS01)",
+      "Breast (CGS55)","Breast (CGS02)","Breast (CGS03)","Breast (CGS04)","Breast (CGS05)",
+      "Breast (CGS08)","Breast (CGS21)","Breast (CGS23)",
+      "Cervical (CGS06)","Cervical (CGS52)",
+      "Colorectal (CGS07)","Colorectal (CGS09)",
+      "Esophageal (CGS48)",
+      "Eye (CGS11)",
+      "Leukemia (CGS51)",
+      "Liver (CGS14)"
+    ];
+    const GWAS_RIGHT = [
+      "Lung (CGS15)","Lung (CGS16)","Lung (CGS17)","Lung (CGS18)","Lung (CGS19)","Lung (CGS20)",
+      "Lung (CGS22)","Lung (CGS24)",
+      "Lymphoma (CGS25)","Lymphoma (CGS26)","Lymphoma (CGS27)","Lymphoma (CGS28)",
+      "Male genital organs (CGS29)","Male genital organs (CGS44)",
+      "Melanoma (CGS30)","Myeloma (CGS31)",
+      "Ovarian (CGS33)",
+      "Prostate (CGS34)","Prostate (CGS35)","Prostate (CGS36)","Prostate (CGS37)"
+    ];
+
+    // ===== DOM refs =====
+    const navItems = document.querySelectorAll(".nav-item");
+    const modeSelect = document.getElementById("modeSelect");
+    const queryInput = document.getElementById("queryInput");
+    const submitBtn = document.getElementById("submitBtn");
+
+    const advToggle = document.getElementById("advToggle");
+    const advPanel = document.getElementById("advPanel");
+
+    const payloadPre = document.getElementById("payloadPre");
+    const copyBtn = document.getElementById("copyBtn");
+    const clearBtn = document.getElementById("clearBtn");
+
+    const resultsStatus = document.getElementById("resultsStatus");
+    const resultsError = document.getElementById("resultsError");
+    const candidateList = document.getElementById("candidateList");
+    const tableMeta = document.getElementById("tableMeta");
+    const tableWrap = document.getElementById("tableWrap");
+    const tableNotes = document.getElementById("tableNotes");
+
+    const payloadCard = document.getElementById("payloadCard");
+    const payloadBody = document.getElementById("payloadBody");
+    const payloadToggle = document.getElementById("payloadToggle");
+
+
+    // ===== State =====
+    const state = {
+      advancedInitialized: false,   // first-open auto check-all per page load
+      columnsKeys: [],
+      idxElinc: null,
+      idxEgene: null,
+      dataReady: false,
+      lastLoaded: null,             // { kindLabel, folder, gene_id, gene_name, row_count }
+      lastLoadedRawRows: null,
+    };
+
+    // ===== Utilities =====
+    function setStatus(text){ resultsStatus.textContent = text; }
+
+    function showError(msg){
+      resultsError.textContent = msg;
+      resultsError.classList.remove("hidden");
+    }
+    function clearError(){
+      resultsError.textContent = "";
+      resultsError.classList.add("hidden");
+    }
+
+    function escapeHtml(s){
+      return String(s)
+        .replaceAll("&","&amp;")
+        .replaceAll("<","&lt;")
+        .replaceAll(">","&gt;")
+        .replaceAll('"',"&quot;")
+        .replaceAll("'","&#39;");
+    }
+
+    async function fetchJsonWithDiagnostics(urlObj){
+      const url = urlObj.toString();
+      const res = await fetch(url, { cache: "no-store" });
+      const contentType = res.headers.get("content-type") || "(none)";
+      const bodyText = await res.text();
+      const preview = bodyText.slice(0, 200).replace(/\s+/g, " ").trim();
+
+      if(!res.ok){
+        throw new Error(
+          `HTTP not ok\n` +
+          `url: ${url}\n` +
+          `status: ${res.status}\n` +
+          `content-type: ${contentType}\n` +
+          `body preview: ${preview}`
+        );
+      }
+      try{
+        return JSON.parse(bodyText);
+      }catch(err){
+        throw new Error(
+          `JSON parsing failed\n` +
+          `url: ${url}\n` +
+          `content-type: ${contentType}\n` +
+          `body preview: ${preview}`
+        );
+      }
+    }
+
+    function pickRowCount(obj){
+      if(!obj || typeof obj !== "object") return null;
+      const keys = ["row_count","rowCount","n_rows","nRows","count","n"];
+      for(const k of keys){
+        if(typeof obj[k] === "number") return obj[k];
+      }
+      if(Array.isArray(obj.rows)) return obj.rows.length;
+      return null;
+    }
+
+    function normalizeIndex(raw, kindLabel, folder){
+      const idx = {
+        kindLabel, folder,
+        by_symbol: raw.by_symbol || {},
+        by_ensembl: raw.by_ensembl || {},
+        geneMetaById: new Map(),
+        geneMetaByIndex: []
+      };
+
+      const genes = raw.genes;
+
+      if(Array.isArray(genes)){
+        if(genes.length && Array.isArray(genes[0])){
+          // assume [gene_id, gene_name, row_count?]
+          for(let i=0;i<genes.length;i++){
+            const g = genes[i];
+            const gene_id = g[0];
+            if(!gene_id) continue;
+            const meta = {
+              gene_id,
+              gene_name: g[1] ?? "-",
+              row_count: (typeof g[2] === "number") ? g[2] : null,
+              _index: i
+            };
+            idx.geneMetaById.set(gene_id, meta);
+            idx.geneMetaByIndex[i] = meta;
+          }
+        }else if(genes.length && typeof genes[0] === "object"){
+          for(let i=0;i<genes.length;i++){
+            const g = genes[i] || {};
+            const gene_id = g.gene_id ?? g.id ?? g.ensembl_id ?? g.geneId;
+            if(!gene_id) continue;
+            const meta = {
+              gene_id,
+              gene_name: g.gene_name ?? g.gene_symbol ?? g.name ?? "-",
+              row_count: pickRowCount(g),
+              _index: i
+            };
+            idx.geneMetaById.set(gene_id, meta);
+            idx.geneMetaByIndex[i] = meta;
+          }
+        }
+      }else if(genes && typeof genes === "object"){
+        // object map { gene_id: meta }
+        for(const [gene_id, g] of Object.entries(genes)){
+          const meta = {
+            gene_id,
+            gene_name: g?.gene_name ?? g?.gene_symbol ?? g?.name ?? "-",
+            row_count: pickRowCount(g),
+            _index: null
+          };
+          idx.geneMetaById.set(gene_id, meta);
+        }
+      }
+
+      // cache keys for fuzzy search
+      idx._symbolKeys = Object.keys(idx.by_symbol || {});
+      idx._ensemblKeys = Object.keys(idx.by_ensembl || {});
+
+      return idx;
+    }
+
+    function resolveMappingValue(val, idx){
+      if(val == null) return [];
+      const arr = Array.isArray(val) ? val : [val];
+      const out = [];
+      for(const it of arr){
+        if(typeof it === "number" && idx.geneMetaByIndex[it]){
+          out.push(idx.geneMetaByIndex[it]);
+        }else if(typeof it === "string"){
+          out.push(idx.geneMetaById.get(it) || { gene_id: it, gene_name: "-", row_count: null });
+        }else if(it && typeof it === "object"){
+          const gene_id = it.gene_id ?? it.id ?? it.geneId;
+          if(!gene_id) continue;
+          out.push({
+            gene_id,
+            gene_name: it.gene_name ?? it.gene_symbol ?? it.name ?? "-",
+            row_count: pickRowCount(it)
+          });
+        }
+      }
+      // dedupe
+      const seen = new Set();
+      return out.filter(m => (m?.gene_id && !seen.has(m.gene_id) && (seen.add(m.gene_id), true)));
+    }
+
+    function lookupSymbol(idx, symbol){
+      const s = symbol.trim();
+      if(!s) return [];
+      const tries = [s, s.toUpperCase(), s.toLowerCase()];
+      for(const k of tries){
+        if(Object.prototype.hasOwnProperty.call(idx.by_symbol, k)){
+          return resolveMappingValue(idx.by_symbol[k], idx);
+        }
+      }
+      return [];
+    }
+
+    function lookupEnsembl(idx, ensembl){
+      const v = ensembl.trim();
+      if(!v) return [];
+      const base = v.split(".")[0];
+      const tries = [v, base, v.toUpperCase(), base.toUpperCase()];
+      for(const k of tries){
+        if(Object.prototype.hasOwnProperty.call(idx.by_ensembl, k)){
+          return resolveMappingValue(idx.by_ensembl[k], idx);
+        }
+      }
+      return [];
+    }
+
+    const MAX_FUZZY_CANDIDATES = 60;
+    const MIN_FUZZY_SYMBOL_LEN = 2;
+    const MIN_FUZZY_ENSEMBL_LEN = 4;
+
+    function scoreKeyMatch(keyUpper, qUpper){
+      if(keyUpper === qUpper) return 0;          // exact
+      if(keyUpper.startsWith(qUpper)) return 1;  // prefix
+      if(keyUpper.includes(qUpper)) return 2;    // substring
+      return null;
+    }
+
+    function fuzzyLookupSymbol(idx, q){
+      const qU = q.trim().toUpperCase();
+      if(qU.length < MIN_FUZZY_SYMBOL_LEN) return [];
+
+      const keys = idx._symbolKeys || Object.keys(idx.by_symbol || {});
+      const best = new Map(); // gene_id -> { meta, score, match_key }
+
+      for(const k of keys){
+        const s = scoreKeyMatch(String(k).toUpperCase(), qU);
+        if(s === null) continue;
+
+        const metas = resolveMappingValue(idx.by_symbol[k], idx);
+        for(const m of metas){
+          if(!m?.gene_id) continue;
+          const prev = best.get(m.gene_id);
+          if(!prev || s < prev.score || (s === prev.score && String(k).length < String(prev.match_key).length)){
+            best.set(m.gene_id, { meta: m, score: s, match_key: k });
+          }
+        }
+      }
+
+      return [...best.values()]
+        .sort((a,b) => a.score - b.score || String(a.match_key).length - String(b.match_key).length || String(a.match_key).localeCompare(String(b.match_key)))
+        .slice(0, MAX_FUZZY_CANDIDATES);
+    }
+
+    function fuzzyLookupEnsembl(idx, q){
+      const raw = q.trim();
+      if(!raw) return [];
+
+      const qFullU = raw.toUpperCase();
+      const qBaseU = raw.split(".")[0].toUpperCase();
+      if(qBaseU.length < MIN_FUZZY_ENSEMBL_LEN) return [];
+
+      const keys = idx._ensemblKeys || Object.keys(idx.by_ensembl || {});
+      const best = new Map(); // gene_id -> { meta, score, match_key }
+
+      for(const k of keys){
+        const kStr = String(k);
+        const kFullU = kStr.toUpperCase();
+        const kBaseU = kStr.split(".")[0].toUpperCase();
+
+        let s = null;
+
+        // treat base-id match as strongest; then prefix; then substring
+        if(kFullU === qFullU || kBaseU === qBaseU) s = 0;
+        else if(kBaseU.startsWith(qBaseU) || kFullU.startsWith(qFullU)) s = 1;
+        else if(kBaseU.includes(qBaseU) || kFullU.includes(qFullU)) s = 2;
+
+        if(s === null) continue;
+
+        const metas = resolveMappingValue(idx.by_ensembl[k], idx);
+        for(const m of metas){
+          if(!m?.gene_id) continue;
+          const prev = best.get(m.gene_id);
+          if(!prev || s < prev.score || (s === prev.score && String(kStr).length < String(prev.match_key).length)){
+            best.set(m.gene_id, { meta: m, score: s, match_key: kStr });
+          }
+        }
+      }
+
+      return [...best.values()]
+        .sort((a,b) => a.score - b.score || String(a.match_key).length - String(b.match_key).length || String(a.match_key).localeCompare(String(b.match_key)))
+        .slice(0, MAX_FUZZY_CANDIDATES);
+    }
+
+    function getCheckedValues(group){
+      const items = [...document.querySelectorAll(`input[type="checkbox"][data-group="${group}"][data-role="item"]`)];
+      return items.filter(cb => cb.checked).map(cb => cb.value);
+    }
+
+    function setGroupAll(group, checked){
+      const allBox = document.querySelector(`input[type="checkbox"][data-group="${group}"][data-role="all"]`);
+      const items = [...document.querySelectorAll(`input[type="checkbox"][data-group="${group}"][data-role="item"]`)];
+      items.forEach(cb => cb.checked = checked);
+      if(allBox) allBox.checked = checked;
+    }
+
+    function refreshAllBoxFromItems(group){
+      const allBox = document.querySelector(`input[type="checkbox"][data-group="${group}"][data-role="all"]`);
+      const items = [...document.querySelectorAll(`input[type="checkbox"][data-group="${group}"][data-role="item"]`)];
+      if(!allBox) return;
+      allBox.checked = items.length > 0 && items.every(cb => cb.checked);
+    }
+
+    function buildSection(container, title, group, items){
+      const section = document.createElement("div");
+
+      const titleRow = document.createElement("div");
+      titleRow.className = "section-title";
+      titleRow.innerHTML = `
+        <span>${escapeHtml(title)}</span>
+        <label class="allbox">
+          <input type="checkbox" data-group="${group}" data-role="all" />
+          <span>All</span>
+        </label>
+      `;
+      section.appendChild(titleRow);
+
+      const ul = document.createElement("ul");
+      ul.className = "checklist";
+      for(const item of items){
+        const li = document.createElement("li");
+        li.innerHTML = `
+          <input type="checkbox" data-group="${group}" data-role="item" value="${escapeHtml(item)}" id="${group}__${escapeHtml(item)}" />
+          <label for="${group}__${escapeHtml(item)}">${escapeHtml(item)}</label>
+        `;
+        ul.appendChild(li);
+      }
+      section.appendChild(ul);
+
+      container.appendChild(section);
+    }
+
+    function buildGwas(container){
+      container.innerHTML = `
+        <div class="gwas-header">
+          <span>GWAS</span>
+          <label class="allbox">
+            <input type="checkbox" data-group="gwas" data-role="all" />
+            <span>All</span>
+          </label>
+        </div>
+        <div class="gwas-col" id="gwasLeft"></div>
+        <div class="gwas-col" id="gwasRight"></div>
+      `;
+      const left = container.querySelector("#gwasLeft");
+      const right = container.querySelector("#gwasRight");
+
+      const mkList = (items) => {
+        const ul = document.createElement("ul");
+        ul.className = "checklist";
+        for(const item of items){
+          const li = document.createElement("li");
+          const safeId = `gwas__${item}`.replace(/[^a-zA-Z0-9_()-]/g, "_");
+          li.innerHTML = `
+            <input type="checkbox" data-group="gwas" data-role="item" value="${escapeHtml(item)}" id="${escapeHtml(safeId)}" />
+            <label for="${escapeHtml(safeId)}">${escapeHtml(item)}</label>
+          `;
+          ul.appendChild(li);
+        }
+        return ul;
+      };
+      left.appendChild(mkList(GWAS_LEFT));
+      right.appendChild(mkList(GWAS_RIGHT));
+    }
+
+    function updatePayload(){
+      const mode = modeSelect.value === "ensembl" ? "Ensembl ID" : "Symbol";
+      const value = queryInput.value.trim();
+
+      const tcga = getCheckedValues("tcga");
+      const gtex = getCheckedValues("gtex");
+      const gwas = getCheckedValues("gwas");
+
+      const hasAny = value || tcga.length || gtex.length || gwas.length;
+
+      if(!hasAny){
+        payloadPre.textContent = "{}";
+        return;
+      }
+      const payload = {
+        query: { mode, value },
+        tissues: { tcga_tumor: tcga, gtex_normal: gtex },
+        gwas: gwas,
+        meta: { ui: "gh-pages-static-search", ts: new Date().toISOString() }
+      };
+      payloadPre.textContent = JSON.stringify(payload, null, 2);
+    }
+
+    function clearResultsUI(){
+      candidateList.innerHTML = "";
+      tableMeta.classList.add("hidden");
+      tableMeta.innerHTML = "";
+      tableWrap.classList.add("hidden");
+      tableWrap.innerHTML = "";
+      tableNotes.classList.add("hidden");
+      tableNotes.textContent = "";
+      state.lastLoaded = null;
+      state.lastLoadedRawRows = null;
+    }
+
+    function renderCandidates(cands){
+      candidateList.innerHTML = "";
+      const frag = document.createDocumentFragment();
+
+      for(const c of cands){
+        const rowCountText = (typeof c.row_count === "number") ? c.row_count.toLocaleString() : "?";
+        const matchText = c.match_key ? ` · match: ${c.match_key}` : "";
+
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "candidate-btn";
+        btn.innerHTML = `
+          <div><span class="k">[${escapeHtml(c.kindLabel)}]</span>
+               <span>${escapeHtml(c.gene_name ?? "-")}</span></div>
+          <div class="mono">${escapeHtml(c.gene_id)}${escapeHtml(matchText)} · rows: ${escapeHtml(rowCountText)}</div>
+        `;
+        btn.addEventListener("click", () => loadGeneAndRender(c));
+        frag.appendChild(btn);
+      }
+      candidateList.appendChild(frag);
+    }
+
+
+    function renderTable(keys, rows, info){
+      const maxRows = 500;
+      const total = rows.length;
+      const shown = Math.min(total, maxRows);
+      const limited = total > maxRows;
+
+      tableMeta.classList.remove("hidden");
+      tableMeta.innerHTML = `
+        <div>
+          <strong>[${escapeHtml(info.kindLabel)}]</strong>
+          ${escapeHtml(info.gene_name ?? "-")}
+          <span style="color:#6b7280;">·</span>
+          <span class="mono">${escapeHtml(info.gene_id)}</span>
+        </div>
+        <div style="color:#6b7280;">
+          rows: ${total.toLocaleString()}${limited ? ` (showing first ${shown.toLocaleString()})` : ""}
+        </div>
+      `;
+
+      const thead = `<thead><tr>${keys.map(k => `<th>${escapeHtml(k)}</th>`).join("")}</tr></thead>`;
+      let tbody = "<tbody>";
+      for(let i=0;i<shown;i++){
+        const r = rows[i] || [];
+        tbody += "<tr>";
+        for(let j=0;j<keys.length;j++){
+          const v = (j < r.length) ? r[j] : "";
+          tbody += `<td>${escapeHtml(v)}</td>`;
+        }
+        tbody += "</tr>";
+      }
+      tbody += "</tbody>";
+
+      tableWrap.classList.remove("hidden");
+      tableWrap.innerHTML = `<table>${thead}${tbody}</table>`;
+
+      if(limited){
+        const note = document.createElement("div");
+        note.className = "hint";
+        note.style.marginTop = "8px";
+        note.textContent = `Note: For performance, only the first ${maxRows} rows are rendered.`;
+        tableWrap.parentElement.appendChild(note);
+      }
+    }
+
+    // ===== Advanced filtering on results (client-side) =====
+    const FILTER_KEY_ALIASES = {
+      tcga: ["tcga_tumor","tcga","tcga_cohort","tcga_cancer","cancer","tumor","tumor_type"],
+      gtex: ["gtex_normal","gtex","gtex_tissue","normal_tissue","tissue_normal","tissue"],
+      tissue_union: ["tissue","tissue_name","tissue_type","cohort","source_tissue"],
+      gwas: ["gwas","gwas_dataset","gwas_trait","trait","phenotype","study","dataset"]
+    };
+
+    function isAdvancedActive(){
+      // only start affecting results after user has opened advanced at least once
+      return state.advancedInitialized === true;
+    }
+
+    function findKeyIndex(keys, aliases){
+      const lower = keys.map(k => String(k).toLowerCase());
+      // exact match pass
+      for(const a0 of aliases){
+        const a = String(a0).toLowerCase();
+        const idx = lower.indexOf(a);
+        if(idx >= 0) return idx;
+      }
+      // substring match pass
+      for(const a0 of aliases){
+        const a = String(a0).toLowerCase();
+        const idx = lower.findIndex(k => k.includes(a));
+        if(idx >= 0) return idx;
+      }
+      return -1;
+    }
+
+    function normCell(v){
+      return String(v ?? "").trim();
+    }
+
+    function valueMatchesAllowed(cellValue, allowedSet){
+      // allowedSet === null => unconstrained (always ok)
+      if(allowedSet === null) return true;
+      const s = normCell(cellValue);
+      if(allowedSet.has(s)) return true;
+      // support multi-label cells like "BRCA;LUAD" or "Breast (CGS55), Lung (CGS15)"
+      const tokens = s.split(/[;,|]/).map(t => t.trim()).filter(Boolean);
+      for(const t of tokens){
+        if(allowedSet.has(t)) return true;
+      }
+      return false;
+    }
+
+    function getAdvancedSelections(){
+      return {
+        tcga: getCheckedValues("tcga"),
+        gtex: getCheckedValues("gtex"),
+        gwas: getCheckedValues("gwas"),
+      };
+    }
+
+    function buildAllowedSet(selected, allCount){
+      // null means "no constraint" (i.e., all selected)
+      if(selected.length === allCount) return null;
+      return new Set(selected); // can be empty => excludes all
+    }
+
+    function applyAdvancedFilters(keys, rows){
+      const diag = {
+        active: isAdvancedActive(),
+        constrained: false,
+        warnings: [],
+        totalRows: rows.length,
+        keptRows: rows.length,
+        used: { tcgaCol: null, gtexCol: null, tissueCol: null, gwasCol: null, fallback: false }
+      };
+
+      if(!diag.active){
+        return { rows, diag };
+      }
+
+      const sel = getAdvancedSelections();
+
+      const tcgaAllowed = buildAllowedSet(sel.tcga, TCGA_TUMOR.length);
+      const gtexAllowed = buildAllowedSet(sel.gtex, GTEX_NORMAL.length);
+      const gwasAllowed = buildAllowedSet(sel.gwas, (GWAS_LEFT.length + GWAS_RIGHT.length));
+
+      // If ALL are unconstrained, no filtering needed
+      const tissueConstrained = !(tcgaAllowed === null && gtexAllowed === null);
+      const gwasConstrained = !(gwasAllowed === null);
+
+      diag.constrained = tissueConstrained || gwasConstrained;
+
+      if(!diag.constrained){
+        return { rows, diag };
+      }
+
+      const tcgaIdx = findKeyIndex(keys, FILTER_KEY_ALIASES.tcga);
+      const gtexIdx = findKeyIndex(keys, FILTER_KEY_ALIASES.gtex);
+      const tissueIdx = findKeyIndex(keys, FILTER_KEY_ALIASES.tissue_union);
+      const gwasIdx = findKeyIndex(keys, FILTER_KEY_ALIASES.gwas);
+
+      diag.used.tcgaCol = tcgaIdx >= 0 ? keys[tcgaIdx] : null;
+      diag.used.gtexCol = gtexIdx >= 0 ? keys[gtexIdx] : null;
+      diag.used.tissueCol = tissueIdx >= 0 ? keys[tissueIdx] : null;
+      diag.used.gwasCol = gwasIdx >= 0 ? keys[gwasIdx] : null;
+
+      const needTissueFallback = tissueConstrained && (tcgaIdx < 0 && gtexIdx < 0 && tissueIdx < 0);
+      const needGwasFallback = gwasConstrained && (gwasIdx < 0);
+
+      if(needTissueFallback || needGwasFallback){
+        diag.used.fallback = true;
+        diag.warnings.push(
+          "Filter columns not detected reliably in columns.json; using fallback 'match any cell' filtering. " +
+          "If you want precise filtering, consider naming columns like tissue / tcga / gtex / gwas_dataset."
+        );
+      }
+
+      // Precompute union tissue allowed set for union/fallback checks
+      const unionTissueSet = (() => {
+        const arr = [];
+        arr.push(...(tcgaAllowed === null ? TCGA_TUMOR : Array.from(tcgaAllowed)));
+        arr.push(...(gtexAllowed === null ? GTEX_NORMAL : Array.from(gtexAllowed)));
+        return new Set(arr);
+      })();
+
+      const out = [];
+      for(const r of rows){
+        let okTissue = true;
+        let okGwas = true;
+
+        if(tissueConstrained){
+          okTissue = false;
+
+          // Prefer explicit columns if present
+          if(tcgaIdx >= 0 && tcgaAllowed !== null){
+            if(valueMatchesAllowed(r[tcgaIdx], tcgaAllowed)) okTissue = true;
+          }
+          if(!okTissue && gtexIdx >= 0 && gtexAllowed !== null){
+            if(valueMatchesAllowed(r[gtexIdx], gtexAllowed)) okTissue = true;
+          }
+          if(!okTissue && tissueIdx >= 0){
+            // Union column
+            if(valueMatchesAllowed(r[tissueIdx], unionTissueSet)) okTissue = true;
+          }
+          if(!okTissue && needTissueFallback){
+            // Fallback: any cell matches tissue selection
+            for(let i=0;i<r.length;i++){
+              if(valueMatchesAllowed(r[i], unionTissueSet)){
+                okTissue = true;
+                break;
+              }
+            }
+          }
+        }
+
+        if(gwasConstrained){
+          okGwas = false;
+
+          if(gwasIdx >= 0){
+            if(valueMatchesAllowed(r[gwasIdx], gwasAllowed)) okGwas = true;
+          }else if(needGwasFallback){
+            // Fallback: any cell matches GWAS selection
+            for(let i=0;i<r.length;i++){
+              if(valueMatchesAllowed(r[i], gwasAllowed)){
+                okGwas = true;
+                break;
+              }
+            }
+          }
+        }
+
+        if(okTissue && okGwas) out.push(r);
+      }
+
+      diag.keptRows = out.length;
+      return { rows: out, diag };
+    }
+
+    function rerenderLoadedTable(){
+      if(!state.lastLoaded || !Array.isArray(state.lastLoadedRawRows)) return;
+
+      // clear previous table content + notes area
+      tableWrap.innerHTML = "";
+      tableMeta.innerHTML = "";
+      tableNotes.textContent = "";
+      tableNotes.classList.add("hidden");
+
+      const { rows: filteredRows, diag } = applyAdvancedFilters(state.columnsKeys, state.lastLoadedRawRows);
+
+      // Update status
+      if(diag.active && diag.constrained){
+        setStatus(`Loaded · Filtered ${diag.keptRows.toLocaleString()}/${diag.totalRows.toLocaleString()}`);
+      }else{
+        setStatus(filteredRows.length ? "Loaded" : "Loaded (0 rows)");
+      }
+
+      // Render table
+      renderTable(state.columnsKeys, filteredRows, {
+        ...state.lastLoaded,
+        row_count: filteredRows.length
+      });
+
+      // Notes (filters + warnings + render limit)
+      const sel = diag.active ? getAdvancedSelections() : null;
+      const hasNotes = diag.active && diag.constrained;
+
+      let notes = "";
+      if(hasNotes){
+        const tcgaTotal = TCGA_TUMOR.length;
+        const gtexTotal = GTEX_NORMAL.length;
+        const gwasTotal = (GWAS_LEFT.length + GWAS_RIGHT.length);
+
+        notes += `Filters active. TCGA: ${sel.tcga.length}/${tcgaTotal}, GTEx: ${sel.gtex.length}/${gtexTotal}, GWAS: ${sel.gwas.length}/${gwasTotal}.`;
+        if(diag.used.fallback) notes += " (fallback matching)";
+      }
+      if(diag.warnings.length){
+        notes += (notes ? "\n" : "") + diag.warnings.join("\n");
+      }
+
+      if(notes){
+        tableNotes.textContent = notes;
+        tableNotes.classList.remove("hidden");
+      }
+    }
+
+    async function loadGeneAndRender(candidate){
+      clearError();
+      clearResultsUI();
+      setStatus("Loading gene payload…");
+
+      try{
+        const rel = `by_${candidate.folder}/${encodeURIComponent(candidate.gene_id)}.json`;
+        const url = new URL(rel, DATA_BASE_URL);
+        const payload = await fetchJsonWithDiagnostics(url);
+
+        const rows = Array.isArray(payload.rows) ? payload.rows : [];
+        const gene_name = payload.gene_name ?? payload.geneName ?? candidate.gene_name ?? "-";
+
+        state.lastLoaded = {
+          ...candidate,
+          gene_name,
+          row_count: rows.length
+        };
+        state.lastLoadedRawRows = rows;
+
+        // Apply Advanced filters + render
+        rerenderLoadedTable();
+
+        updatePayload();
+      }catch(err){
+        setStatus("Error");
+        showError(String(err && err.message ? err.message : err));
+      }
+    }
+
+
+    function combineAndDedupe(list){
+      const seen = new Set();
+      const out = [];
+      for(const it of list){
+        const k = `${it.kindLabel}::${it.gene_id}`;
+        if(seen.has(k)) continue;
+        seen.add(k);
+        out.push(it);
+      }
+      return out;
+    }
+
+    async function onSubmit(){
+      clearError();
+      clearResultsUI();
+      updatePayload();
+
+      if(!state.dataReady){
+        setStatus("Data not ready yet");
+        showError("Data is still loading. Please try again in a moment.");
+        return;
+      }
+
+      const mode = modeSelect.value;
+      const q = queryInput.value.trim();
+      if(!q){
+        setStatus("Enter a query");
+        return;
+      }
+
+      setStatus("Searching…");
+
+      // 1) exact search first (existing behavior)
+      let hits = [];
+      if(mode === "symbol"){
+        const h1 = lookupSymbol(state.idxElinc, q).map(m => ({...m, kindLabel:"eLncRNA", folder:"elinc"}));
+        const h2 = lookupSymbol(state.idxEgene, q).map(m => ({...m, kindLabel:"eGene", folder:"egene"}));
+        hits = combineAndDedupe([...h1, ...h2]);
+      }else{
+        const h1 = lookupEnsembl(state.idxElinc, q).map(m => ({...m, kindLabel:"eLncRNA", folder:"elinc"}));
+        const h2 = lookupEnsembl(state.idxEgene, q).map(m => ({...m, kindLabel:"eGene", folder:"egene"}));
+        hits = combineAndDedupe([...h1, ...h2]);
+      }
+
+      // 2) fuzzy fallback
+      if(hits.length === 0){
+        let fuzzy = [];
+
+        if(mode === "symbol"){
+          const f1 = fuzzyLookupSymbol(state.idxElinc, q).map(x => ({
+            ...x.meta, kindLabel:"eLncRNA", folder:"elinc", match_key: x.match_key
+          }));
+          const f2 = fuzzyLookupSymbol(state.idxEgene, q).map(x => ({
+            ...x.meta, kindLabel:"eGene", folder:"egene", match_key: x.match_key
+          }));
+          fuzzy = combineAndDedupe([...f1, ...f2]);
+        }else{
+          const f1 = fuzzyLookupEnsembl(state.idxElinc, q).map(x => ({
+            ...x.meta, kindLabel:"eLncRNA", folder:"elinc", match_key: x.match_key
+          }));
+          const f2 = fuzzyLookupEnsembl(state.idxEgene, q).map(x => ({
+            ...x.meta, kindLabel:"eGene", folder:"egene", match_key: x.match_key
+          }));
+          fuzzy = combineAndDedupe([...f1, ...f2]);
+        }
+
+        if(fuzzy.length === 0){
+          setStatus("No match");
+          return;
+        }
+
+        // normalize candidate shape
+        const candidates = fuzzy.map(h => ({
+          kindLabel: h.kindLabel,
+          folder: h.folder,
+          gene_id: h.gene_id,
+          gene_name: h.gene_name ?? "-",
+          row_count: (typeof h.row_count === "number") ? h.row_count : null,
+          match_key: h.match_key
+        }));
+
+        if(candidates.length === 1){
+          await loadGeneAndRender(candidates[0]);
+          setStatus("Loaded");
+          return;
+        }
+
+        setStatus(`Fuzzy matches (${candidates.length}${candidates.length >= MAX_FUZZY_CANDIDATES ? "+" : ""})`);
+        renderCandidates(candidates);
+        return;
+      }
+
+      // exact hits exist -> old behavior
+      const candidates = hits.map(h => ({
+        kindLabel: h.kindLabel,
+        folder: h.folder,
+        gene_id: h.gene_id,
+        gene_name: h.gene_name ?? "-",
+        row_count: (typeof h.row_count === "number") ? h.row_count : null
+      }));
+
+      if(candidates.length === 1){
+        await loadGeneAndRender(candidates[0]);
+        return;
+      }
+
+      setStatus(`Multiple matches (${candidates.length})`);
+      renderCandidates(candidates);
+    }
+
+    // ===== Advanced checkbox behavior =====
+    function onCheckboxChange(e){
+      const t = e.target;
+      if(!(t instanceof HTMLInputElement)) return;
+      if(t.type !== "checkbox") return;
+      const group = t.getAttribute("data-group");
+      const role = t.getAttribute("data-role");
+      if(!group || !role) return;
+
+      if(role === "all"){
+        setGroupAll(group, t.checked);
+      }else{
+        refreshAllBoxFromItems(group);
+      }
+
+      updatePayload();
+
+      // NEW: if a gene is already loaded, re-apply filters and re-render table
+      if(state.lastLoaded && Array.isArray(state.lastLoadedRawRows)){
+        rerenderLoadedTable();
+      }
+    }
+
+
+    function initAdvancedPanel(){
+      // Build TCGA / GTEx / GWAS columns
+      const tcgaCol = document.getElementById("tcgaCol");
+      const gtexCol = document.getElementById("gtexCol");
+      const gwasGrid = document.getElementById("gwasGrid");
+
+      tcgaCol.innerHTML = "";
+      gtexCol.innerHTML = "";
+      gwasGrid.innerHTML = "";
+
+      buildSection(tcgaCol, "TCGA tumor", "tcga", TCGA_TUMOR);
+      buildSection(gtexCol, "GTEx normal", "gtex", GTEX_NORMAL);
+      buildGwas(gwasGrid);
+
+      // Listen for checkbox changes (single handler)
+      advPanel.addEventListener("change", onCheckboxChange);
+    }
+
+    // ===== Nav behavior =====
+    navItems.forEach(item => {
+      item.addEventListener("click", (e) => {
+        e.preventDefault();
+        const page = item.getAttribute("data-page");
+        if(page !== "search"){
+          alert("Demo page: only the Search UI is implemented right now.");
+          return;
+        }
+        // keep Search active
+        navItems.forEach(x => x.classList.toggle("active", x === item));
+        document.getElementById("queryInput").focus();
+      });
+    });
+
+    // ===== Advanced toggle =====
+    advToggle.addEventListener("click", () => {
+      const isOpen = !advPanel.classList.contains("hidden");
+      if(isOpen){
+        advPanel.classList.add("hidden");
+        advToggle.classList.remove("expanded");
+        advToggle.setAttribute("aria-expanded","false");
+        return;
+      }
+      advPanel.classList.remove("hidden");
+      advToggle.classList.add("expanded");
+      advToggle.setAttribute("aria-expanded","true");
+
+      // First time opened per page load: default check-all for TCGA/GTEx/GWAS
+      if(!state.advancedInitialized){
+        setGroupAll("tcga", true);
+        setGroupAll("gtex", true);
+        setGroupAll("gwas", true);
+        state.advancedInitialized = true;
+        updatePayload();
+      }
+    });
+
+    // ===== Submit: button + Enter =====
+    submitBtn.addEventListener("click", onSubmit);
+    queryInput.addEventListener("keydown", (e) => {
+      if(e.key === "Enter"){
+        e.preventDefault();
+        onSubmit();
+      }
+    });
+    modeSelect.addEventListener("change", updatePayload);
+    queryInput.addEventListener("input", updatePayload);
+
+    // ===== Copy / Clear =====
+    copyBtn.addEventListener("click", async () => {
+      const text = payloadPre.textContent || "";
+      try{
+        await navigator.clipboard.writeText(text);
+      }catch(err){
+        alert("Clipboard copy was blocked by the browser. Please copy manually.");
+      }
+    });
+
+    payloadToggle.addEventListener("click", () => {
+      const isCollapsed = payloadCard.classList.toggle("collapsed");
+      payloadToggle.setAttribute("aria-expanded", String(!isCollapsed));
+      payloadToggle.querySelector(".toggle-text").textContent = isCollapsed ? "Expand" : "Collapse";
+    });
+
+    clearBtn.addEventListener("click", () => {
+      queryInput.value = "";
+      clearResultsUI();
+      clearError();
+
+      // uncheck all options across all groups and update All checkbox states
+      setGroupAll("tcga", false);
+      setGroupAll("gtex", false);
+      setGroupAll("gwas", false);
+      refreshAllBoxFromItems("tcga");
+      refreshAllBoxFromItems("gtex");
+      refreshAllBoxFromItems("gwas");
+
+      payloadPre.textContent = "{}";
+      setStatus(state.dataReady ? "Ready" : "Loading data…");
+    });
+
+    // ===== Initial data load =====
+    async function initData(){
+      clearError();
+      setStatus("Loading data…");
+
+      try{
+        const columnsUrl = new URL("columns.json", DATA_BASE_URL);
+        const elincUrl = new URL("index_elinc.json", DATA_BASE_URL);
+        const egeneUrl = new URL("index_egene.json", DATA_BASE_URL);
+
+        const [columns, rawElinc, rawEgene] = await Promise.all([
+          fetchJsonWithDiagnostics(columnsUrl),
+          fetchJsonWithDiagnostics(elincUrl),
+          fetchJsonWithDiagnostics(egeneUrl)
+        ]);
+
+        const keys = Array.isArray(columns.keys) ? columns.keys : [];
+        if(!keys.length){
+          throw new Error("columns.json loaded but `keys` array is empty or missing.");
+        }
+
+        state.columnsKeys = keys;
+        state.idxElinc = normalizeIndex(rawElinc, "eLncRNA", "elinc");
+        state.idxEgene = normalizeIndex(rawEgene, "eGene", "egene");
+        state.dataReady = true;
+
+        setStatus("Ready");
+        updatePayload();
+      }catch(err){
+        state.dataReady = false;
+        setStatus("Data load error");
+        showError(String(err && err.message ? err.message : err));
+      }
+    }
+
+    // Build advanced UI + start loading data
+    initAdvancedPanel();
+    initData();
+    updatePayload();
+  </script>
+</body>
+</html>
