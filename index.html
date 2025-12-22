@@ -376,22 +376,6 @@
       .gwas-col{ padding-top:0; }
       .candidate-btn{ min-width: 0; width:100%; }
     }
-
-    /* Output collapse */
-    #payloadToggle{
-      gap:6px;
-    }
-    #payloadToggle .payload-caret{
-      width:14px;
-      height:14px;
-      transition: transform .18s ease;
-    }
-    #payloadCard.collapsed #payloadBody{
-      display:none;
-    }
-    #payloadCard.collapsed #payloadToggle .payload-caret{
-      transform: rotate(-90deg);
-    }
   </style>
 </head>
 <body>
@@ -466,30 +450,6 @@
       </div>
     </section>
 
-    <!-- Output panel -->
-    <section class="card" aria-label="Output" id="payloadCard">
-      <div class="card-header">
-        <div class="card-title">Request payload (demo)</div>
-        <div class="card-actions">
-          <button class="btn small muted" id="copyBtn" type="button">Copy</button>
-          <button class="btn small muted" id="clearBtn" type="button">Clear</button>
-
-          <button class="btn small muted" id="payloadToggle" type="button"
-                  aria-expanded="true" aria-controls="payloadBody" title="Collapse/Expand">
-            <span class="toggle-text">Collapse</span>
-            <svg class="payload-caret" viewBox="0 0 24 24" aria-hidden="true">
-              <path d="M7 10l5 5 5-5" fill="none" stroke="currentColor" stroke-width="2"
-                    stroke-linecap="round" stroke-linejoin="round"/>
-            </svg>
-          </button>
-        </div>
-      </div>
-
-      <div class="card-body" id="payloadBody">
-        <pre id="payloadPre">{}</pre>
-      </div>
-    </section>
-
     <!-- Results panel -->
     <section class="card" aria-label="Results">
       <div class="card-header">
@@ -561,21 +521,12 @@
     const advToggle = document.getElementById("advToggle");
     const advPanel = document.getElementById("advPanel");
 
-    const payloadPre = document.getElementById("payloadPre");
-    const copyBtn = document.getElementById("copyBtn");
-    const clearBtn = document.getElementById("clearBtn");
-
     const resultsStatus = document.getElementById("resultsStatus");
     const resultsError = document.getElementById("resultsError");
     const candidateList = document.getElementById("candidateList");
     const tableMeta = document.getElementById("tableMeta");
     const tableWrap = document.getElementById("tableWrap");
     const tableNotes = document.getElementById("tableNotes");
-
-    const payloadCard = document.getElementById("payloadCard");
-    const payloadBody = document.getElementById("payloadBody");
-    const payloadToggle = document.getElementById("payloadToggle");
-
 
     // ===== State =====
     const state = {
@@ -917,27 +868,9 @@
     }
 
     function updatePayload(){
-      const mode = modeSelect.value === "ensembl" ? "Ensembl ID" : "Symbol";
-      const value = queryInput.value.trim();
-
-      const tcga = getCheckedValues("tcga");
-      const gtex = getCheckedValues("gtex");
-      const gwas = getCheckedValues("gwas");
-
-      const hasAny = value || tcga.length || gtex.length || gwas.length;
-
-      if(!hasAny){
-        payloadPre.textContent = "{}";
-        return;
-      }
-      const payload = {
-        query: { mode, value },
-        tissues: { tcga_tumor: tcga, gtex_normal: gtex },
-        gwas: gwas,
-        meta: { ui: "gh-pages-static-search", ts: new Date().toISOString() }
-      };
-      payloadPre.textContent = JSON.stringify(payload, null, 2);
+      // Payload UI removed
     }
+
 
     function clearResultsUI(){
       candidateList.innerHTML = "";
@@ -1469,39 +1402,6 @@
     });
     modeSelect.addEventListener("change", updatePayload);
     queryInput.addEventListener("input", updatePayload);
-
-    // ===== Copy / Clear =====
-    copyBtn.addEventListener("click", async () => {
-      const text = payloadPre.textContent || "";
-      try{
-        await navigator.clipboard.writeText(text);
-      }catch(err){
-        alert("Clipboard copy was blocked by the browser. Please copy manually.");
-      }
-    });
-
-    payloadToggle.addEventListener("click", () => {
-      const isCollapsed = payloadCard.classList.toggle("collapsed");
-      payloadToggle.setAttribute("aria-expanded", String(!isCollapsed));
-      payloadToggle.querySelector(".toggle-text").textContent = isCollapsed ? "Expand" : "Collapse";
-    });
-
-    clearBtn.addEventListener("click", () => {
-      queryInput.value = "";
-      clearResultsUI();
-      clearError();
-
-      // uncheck all options across all groups and update All checkbox states
-      setGroupAll("tcga", false);
-      setGroupAll("gtex", false);
-      setGroupAll("gwas", false);
-      refreshAllBoxFromItems("tcga");
-      refreshAllBoxFromItems("gtex");
-      refreshAllBoxFromItems("gwas");
-
-      payloadPre.textContent = "{}";
-      setStatus(state.dataReady ? "Ready" : "Loading data…");
-    });
 
     // ===== Initial data load =====
     async function initData(){
