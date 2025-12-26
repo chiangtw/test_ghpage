@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Search • Results Table Browser</title>
+  <link href="https://unpkg.com/tabulator-tables@6.3.1/dist/css/tabulator.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="assets/app.css" />
+</head>
+<body>
+  <header class="bar" aria-label="top navigation">
+    <div class="toprow">
+      <div class="brand">Results Table Browser</div>
+      <nav class="nav" aria-label="primary">
+        <a href="index.html">Home</a>
+        <a class="active" href="search.html">Search</a>
+        <a href="browse.html">Browse</a>
+        <a href="download.html">Download</a>
+        <a href="resource.html">Resource</a>
+        <a href="help.html">Help</a>
+        <a href="contact.html">Contact</a>
+      </nav>
+    </div>
+  </header>
+
+  <div class="controlsbar" aria-label="search controls">
+    <div class="controls">
+      <select id="keyType">
+        <option value="gene_symbol">gene_symbol</option>
+        <option value="gene_id">gene_id</option>
+      </select>
+      <div class="querywrap" id="querywrap">
+        <input id="query" placeholder="e.g., TP53 or ENSG..." autocomplete="off"
+               role="combobox" aria-autocomplete="list" aria-controls="suggestions" aria-expanded="false" />
+        <div id="suggestions" class="suggestions hidden" role="listbox" aria-label="suggestions"></div>
+      </div>
+      <button id="loadBtn">Load</button>
+      <span id="status" class="status"></span>
+    </div>
+  </div>
+
+  <main class="main">
+    <section class="panel">
+      <div class="meta" id="meta"></div>
+      <div class="filters" id="filters">
+        <div class="filter-row">
+          <label class="filter-label" for="filterField">Filter</label>
+          <select id="filterField" aria-label="filter field"></select>
+          <select id="filterOp" aria-label="filter operator"></select>
+          <input id="filterVal1" placeholder="Value" />
+          <input id="filterVal2" placeholder="to" class="hidden" />
+          <button id="addFilterBtn" type="button">Add</button>
+          <button id="clearFiltersBtn" type="button" class="ghost">Clear</button>
+        </div>
+        <div id="activeFilters" class="active-filters" aria-label="active filters"></div>
+
+        <div class="download-row" aria-label="download">
+          <label class="filter-label" for="dlFormat">Download</label>
+          <select id="dlFormat" aria-label="download format">
+            <option value="csv">CSV</option>
+            <option value="tsv">TSV</option>
+            <option value="xlsx">XLSX</option>
+            <option value="pdf">PDF</option>
+          </select>
+          <button id="downloadBtn" type="button" disabled>Download current results</button>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <div id="table"></div>
+      </div>
+    </section>
+  </main>
+
+  <script src="https://unpkg.com/tabulator-tables@6.3.1/dist/js/tabulator.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/fuse.js@7.1.0/dist/fuse.min.js"></script>
+
+  <!-- Dependencies for Tabulator downloaders (XLSX / PDF) -->
+  <script type="text/javascript" src="https://oss.sheetjs.com/sheetjs/xlsx.full.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.4.0/jspdf.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.20/jspdf.plugin.autotable.min.js"></script>
+
+  <script src="assets/app.js"></script>
+</body>
+</html>
